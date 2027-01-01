@@ -118,6 +118,8 @@ past = evo.fossils()
 
 The agent sees which fixes worked before and by how much, then proposes a mutation. The language runs it in a sandbox and scores it. Selection is objective and lineage is automatic.
 
+The program is also the planning document ([RFC 0009](../rfcs/0009-literate-documents.md)). Comments, docstrings, `gene` signatures, and `fitness` clauses are extracted into Markdown for people and JSON for agents. An agent document records that a `holdout` exists and never shows its path, so planning cannot peek at the hidden evaluation set. MCP can serve the same document later; this export does not require it.
+
 ### Open questions
 - Should Lessons from one agent be shared with others by default (a "collective immune system")?
 - How do we stop an agent from gaming the fitness function?
