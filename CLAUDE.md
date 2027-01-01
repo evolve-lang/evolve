@@ -8,8 +8,9 @@ Evolve is a programming language in which a program's failures make it better in
 |---|---|
 | `README.md`, `docs/vision.md`, `docs/use-cases.md`, `docs/roadmap.md` | Vision, missions, use cases, phased plan |
 | `rfcs/` | Design decisions. `rfcs/README.md` has the process and index |
-| `spec/` | Machine-readable specs owned by RFCs: `grammar.ebnf` (RFC 0001), `lesson.schema.json` (RFC 0002) |
+| `spec/` | Machine-readable specs owned by RFCs: `grammar.ebnf` (RFC 0001), `lesson.schema.json` (RFC 0002), `document.schema.json` (RFC 0009) |
 | `crates/evo-syntax/` | Lexer + lossless rowan CST parser for RFC 0001 |
+| `crates/evo-doc/` | Literate document exporter for RFC 0009 |
 | `tests/syntax/` | Parser corpus: `ok/` must parse cleanly, `err/` must report errors, `docs-allowlist.txt` lists doc samples waiting on RFCs |
 | `bench/` | EvoBench cases and the reference scorer `bench/run.py` |
 | `brainstorm/` | Dated idea logs before they become RFCs |
@@ -29,6 +30,7 @@ Evolve is a programming language in which a program's failures make it better in
 ```bash
 cargo test                                                   # unit, corpus, round-trip, and doc-sample tests
 cargo run -p evo-syntax --example dump -- file.evo       # print a file's syntax tree and errors
+cargo run -p evo-doc --example doc -- --format md examples/plant_climate_pipeline.evo
 python3 bench/run.py bench/cases/0001-date-format-drift      # score an EvoBench case (exit 1 = not healed)
 python3 tools/brand/generate.py assets                       # regenerate brand SVGs
 ```

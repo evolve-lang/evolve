@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/maison-protocol/evolve/spec/document.schema.json",
+  "title": "Evolve literate document v0",
+  "description": "Read-only planning and training document extracted from one .evo file. Defined by RFC 0009.",
+  "type": "object",
+  "required": [
+    "schema",
+    "audience",
+    "source_hash",
+    "title",
+    "preamble",
+    "declarations",
+    "training_plans",
+    "safety",
+    "syntax_errors",
+    "redaction"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "evo.document/v0" },
+    "audience": { "enum": ["human", "agent"] },
+    "source_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "title": { "type": "string" },
+    "preamble": { "type": "string" },
+    "declarations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/declaration" }
+    },
+    "training_plans": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/training_plan" }
+    },
+    "safety": { "$ref": "#/$defs/safety" },
+    "syntax_errors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/syntax_error" }
+    },
+    "redaction": { "$ref": "#/$defs/redaction" }
+  },
+  "$defs": {
+    "declaration": {
+      "type": "object",
+      "required": ["kind", "name", "signature", "decorators", "comments", "fields", "invariants"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["schema", "def", "gene", "module", "pipeline"] },
+        "name": { "type": "string", "minLength": 1 },
+        "signature": { "type": "string" },
+        "decorators": { "type": "array", "items": { "type": "string" } },
+        "docstring": { "type": "string" },
+        "comments": { "type": "array", "items": { "type": "string" } },
+        "fields": { "type": "array", "items": { "type": "string" } },
+        "invariants": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "training_plan": {
+      "type": "object",
+      "required": ["gene", "comments", "clauses"],
+      "additionalProperties": false,
+      "properties": {
+        "gene": { "type": "string", "minLength": 1 },
+        "comments": { "type": "array", "items": { "type": "string" } },
+        "clauses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/clause" }
+        }
+      }
+    },
+    "clause": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "text"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": ["examples", "benchmark", "simulate", "replay", "score", "invariant"]
+            },
+            "text": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "text"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "holdout" },
+            "text": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "redacted", "fingerprint"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "holdout" },
+            "redacted": { "const": true },
+            "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      ]
+    },
+    "safety": {
+      "type": "object",
+      "required": ["conserved", "capabilities", "invariants"],
+      "additionalProperties": false,
+      "properties": {
+        "conserved": { "type": "array", "items": { "type": "string" } },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["declaration", "grants"],
+            "additionalProperties": false,
+            "properties": {
+              "declaration": { "type": "string" },
+              "grants": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "invariants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["owner", "expr"],
+            "additionalProperties": false,
+            "properties": {
+              "owner": { "type": "string" },
+              "expr": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "syntax_error": {
+      "type": "object",
+      "required": ["line", "col", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "col": { "type": "integer", "minimum": 1 },
+        "message": { "type": "string" }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "required": ["policy", "fields_redacted"],
+      "additionalProperties": false,
+      "properties": {
+        "policy": { "enum": ["human", "agent"] },
+        "fields_redacted": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

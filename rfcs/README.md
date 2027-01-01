@@ -35,3 +35,4 @@ Machine-readable artifacts that an RFC defines (grammars, schemas) live in [`../
 | [0006](0006-live-swapping.md) | Live swapping and frozen builds | 🌱 draft | Branch → Bloom |
 | [0007](0007-patterns-and-recursion.md) | Pattern matching, clause functions, and proper tail calls | 🌱 draft | Sprout → Root |
 | [0008](0008-pipelines.md) | Self-healing data pipelines and `std.bio` conventions | 🌱 draft | Branch |
+| [0009](0009-literate-documents.md) | Literate documents extracted from Evolve programs | 🌱 draft | Seed |
