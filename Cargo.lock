@@ -236,6 +236,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
+name = "evo-pipeline"
+version = "0.0.1"
+dependencies = [
+ "ed25519-dalek",
+ "evo-runtime",
+ "evo-syntax",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "evo-runtime"
 version = "0.0.1"
 dependencies = [

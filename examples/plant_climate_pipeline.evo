@@ -1,0 +1,95 @@
+# Plant climate-change adaptation genetic data pipeline (RFC 0008).
+# Demonstrates typed schemas, dna"..." string macros, RFC 0005 units and ± uncertainty,
+# evolvable genes with fitness/invariants, @conserved biosafety gates, and quarantine.
+
+from std.bio import (DnaSequence, count_motif, scan_heat_motifs)
+
+schema Accession:
+    species_id: str
+    taxon: str
+    locus_seq: DnaSequence
+    read_depth: int
+    phred_qual: float
+    invasive_risk: float
+    has_toxin_marker: bool
+    invariant read_depth >= 0
+    invariant 0.0 <= invasive_risk <= 1.0
+
+schema ClimateScenario:
+    name: str
+    delta_temp_c: float
+    annual_rain_mm: float
+    vpd_kpa: float
+
+schema AdaptationCandidate:
+    species_id: str
+    taxon: str
+    resilience_score: float
+    drought_motifs: int
+    heat_motifs: int
+    invariant resilience_score >= 0.0
+
+@conserved
+def biosafety_gate(acc: Accession, rel_uncertainty: float) -> bool:
+    if acc.invasive_risk > 0.30 or acc.has_toxin_marker:
+        return false
+    if acc.read_depth < 15 or acc.phred_qual < 30.0:
+        return false
+    return rel_uncertainty <= 0.35
+
+@capabilities(none)
+@heal(strategies=[mutate.structural, ask_agent], budget=20, approve="human")
+gene def parse_genotype_dosage(raw: str) -> float | none:
+    text = raw.strip()
+    if text == "./." or text == ".|.":
+        return none
+    sep = "|" if "|" in text else "/"
+    parts = text.split(sep)
+    if len(parts) != 2:
+        raise ValueError("expected diploid genotype")
+    a = 1.0 if int(parts[0]) > 0 else 0.0
+    b = 1.0 if int(parts[1]) > 0 else 0.0
+    return a + b
+
+fitness parse_genotype_dosage:
+    examples  "bench/cases/0002-vcf-genotype-drift/examples.jsonl"
+    score     = accuracy
+    invariant result is none or 0.0 <= result <= 2.0
+
+@capabilities(none)
+gene def score_resilience(drought_motifs: int, heat_motifs: int, dosage: float, scenario: ClimateScenario) -> float:
+    w_drought = ~0.35 in 0.10..=0.70
+    w_heat = ~0.25 in 0.10..=0.60
+    w_dosage = ~0.40 in 0.15..=0.75
+    warming_load = 1.0 + 0.08 * scenario.delta_temp_c
+    return (w_drought * float(drought_motifs) + w_heat * float(heat_motifs) + w_dosage * dosage) * warming_load
+
+fitness score_resilience:
+    examples  "data/trials/plant_adaptation_examples.parquet"
+    holdout   "data/trials/plant_adaptation_holdout.parquet"
+    score     = rank_correlation - 0.05 * mean_uncertainty
+    invariant result >= 0.0
+
+@capabilities(fs.read("data/"), fs.write("out/"))
+pipeline screen_climate_species(reads_uri: str, scenario: ClimateScenario) -> DataFrame[AdaptationCandidate]:
+    drought_dre = dna"CCGAC"
+    drought_abre = dna"ACGTG"
+    projected_warming = 3.2 ± 0.5 degC
+    projected_rain = 180.0 ± 25.0 mm
+
+    attempt:
+        batch = read"data/plant_accessions.parquet"
+        candidates = batch
+          |> with(drought_motifs = count_motif.(_.locus_seq, drought_dre) .+ count_motif.(_.locus_seq, drought_abre))
+          |> with(heat_motifs = scan_heat_motifs.(_.locus_seq))
+          |> with(dosage = parse_genotype_dosage.(_.genotype))
+          |> with(resilience_score = score_resilience.(_.drought_motifs, _.heat_motifs, _.dosage, scenario))
+          |> filter(biosafety_gate(_.acc, _.rel_uncertainty))
+          |> sort(:resilience_score, rev=true)
+    learn err:
+        remember err
+        quarantine(err.bad_rows)
+        candidates = err.partial_result
+
+    candidates |> write"out/climate_candidates.parquet"
+    return candidates

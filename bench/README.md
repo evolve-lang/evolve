@@ -46,3 +46,4 @@ python3 -m unittest discover -s bench -p "test_*.py"
 | Id | Category | Difficulty | Summary |
 |---|---|---|---|
 | [0001](cases/0001-date-format-drift/) | format-drift | easy | Vendor switches order dates from ISO to day-first |
+| [0002](cases/0002-vcf-genotype-drift/) | format-drift | medium | Plant sequencing lab switches VCF genotypes to phased multi-allelic format |

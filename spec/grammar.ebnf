@@ -15,8 +15,8 @@
 #
 # The parser (crates/evo-syntax) is hand-written recursive descent that builds a lossless
 # CST and recovers from errors; this file is its contract, checked by tests/syntax/.
-# Declaration blocks from later RFCs (population, agent, protocol, society, app, model,
-# pipeline) are not here yet; their keywords are soft, so the names stay usable meanwhile.
+# Declaration blocks from later RFCs (population, agent, protocol, society, app, model)
+# are not here yet; their keywords are soft, so the names stay usable meanwhile.
 
 # ============================================================ start rules ====
 
@@ -64,7 +64,7 @@ import_item:     NAME ['as' NAME]
 dotted_name:     '.'.NAME+
 
 compound_stmt:
-    | decorator* (func_def | gene_def | module_def | schema_def)
+    | decorator* (func_def | gene_def | module_def | schema_def | pipeline_def)
     | fitness_def
     | match_stmt
     | if_stmt | for_stmt | while_stmt | attempt_stmt | with_stmt
@@ -81,6 +81,7 @@ guard:           'if' pipe_expr                          # conditional needs par
                  # error: 'when' after ')' or after a case pattern -> "use if for a guard"
 module_def:      "module" NAME ['(' [params] ')'] ':' block
 schema_def:      "schema" NAME ':' NEWLINE INDENT (field_decl | invariant_clause)+ DEDENT
+pipeline_def:    "pipeline" NAME ['(' [params] ')'] ['->' type] ':' block
 field_decl:      NAME ':' type ['=' expression] NEWLINE
 
 params:          ','.param_item+ [',']
@@ -271,8 +272,8 @@ invariant_clause: "invariant" expression NEWLINE
 #           and as assert attempt always break continue def elif else false for from if
 #           import in is learn none not or pass raise remember return true while
 # Soft keywords
-#           gene fitness module schema with match case, and clause words inside their blocks;
-#           reserved for later RFCs: model agent protocol society app population species pipeline
+#           gene fitness module schema pipeline with match case, and clause words inside their
+#           blocks; reserved for later RFCs: model agent protocol society app population species
 #           type async await yield
 # NUMBER    decimal | 0x hex | 0o octal | 0b binary, '_' only between digits, no leading zeros;
 #           one '_' may also follow 0x/0o/0b; floats need digits on both sides of '.',

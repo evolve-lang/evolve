@@ -34,3 +34,4 @@ Machine-readable artifacts that an RFC defines (grammars, schemas) live in [`../
 | [0005](0005-data-model.md) | Data model: arrays, frames, units, uncertainty | 🌱 draft | Root |
 | [0006](0006-live-swapping.md) | Live swapping and frozen builds | 🌱 draft | Branch → Bloom |
 | [0007](0007-patterns-and-recursion.md) | Pattern matching, clause functions, and proper tail calls | 🌱 draft | Sprout → Root |
+| [0008](0008-pipelines.md) | Self-healing data pipelines and `std.bio` conventions | 🌱 draft | Branch |
