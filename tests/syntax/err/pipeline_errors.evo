@@ -1,0 +1,4 @@
+pipeline broken(x: int)
+    pass
+
+# expect: 1:24: expected `:`

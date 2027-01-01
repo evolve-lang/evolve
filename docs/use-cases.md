@@ -42,6 +42,7 @@ Both can start delivering value in **Phase 1 through the Python engine**, before
 |---|---|---|
 | Fintech and e-commerce | Payment-provider adapters, price and currency parsing, fraud-rule tuning (with `@conserved` money logic) | 1, 3, 5 |
 | Healthcare and life sciences | Lab data ingestion across instrument vendors, assay models with uncertainty | 1, 4 |
+| Agriculture and climate genomics | Screening wild and hybrid plant species for drought and heat resilience with conserved biosafety gates | 1, 4, 15 |
 | Logistics | Carrier API integrations, route and scheduling heuristics | 3, 5 |
 | Public sector and GovTech | Ingesting documents and forms from many agencies with drifting formats, with mandatory human approval and full audit lineage | 1, 3 |
 | Energy and manufacturing | Controller tuning, sensor-drift compensation, anomaly heuristics | 4, 7 |
@@ -459,6 +460,61 @@ lab.expose(a2a=true, mcp=true)                  # interoperate with agents outsi
 - How is credit assigned when the society's fitness improves: to which agent, and which generation?
 - How do we prevent collusion, where agents jointly game the system-level fitness?
 - How much of an open protocol (such as A2A) should be modeled as Evolve types vs. handled by a library?
+
+---
+
+## 15. Genetic data pipelines for climate-resilient plant research
+
+### The pain today
+Plant-breeding and climate-adaptation teams glue together FASTA/VCF parsers, field telemetry spreadsheets, and climate projection notebooks. Mid-season updates at a sequencing center (for example switching VCF genotypes from unphased `0/1` to phased multi-allelic `0|2` or `.|.`) break ingestion jobs, uncertainty from climate models gets dropped when ranking accessions, and ecological safety filters live as ad-hoc scripts that can drift silently.
+
+### With Evolve
+A `pipeline` ([RFC 0008](../rfcs/0008-pipelines.md)) combines typed genetic schemas, `dna"..."` motif literals, RFC 0005 units and `±` uncertainty, evolvable `gene` stages for format-drifting parsers and trait scoring, per-record quarantine with RFC 0002 Lessons, and `@conserved` ecological and biosafety gates that fail closed.
+
+```evo
+from std.bio import (DnaSequence, count_motif, scan_heat_motifs)
+
+@conserved
+def biosafety_gate(invasive_risk: float, has_toxin: bool, depth: int, qual: float) -> bool:
+    if invasive_risk > 0.30 or has_toxin:
+        return false
+    return depth >= 15 and qual >= 30.0
+
+@capabilities(none)
+@heal(strategies=[mutate.structural, ask_agent], budget=20, approve="human")
+gene def parse_genotype_dosage(raw: str) -> float | none:
+    text = raw.strip()
+    if text == "./." or text == ".|.":
+        return none
+    sep = "|" if "|" in text else "/"
+    parts = text.split(sep)
+    return float((1 if int(parts[0]) > 0 else 0) + (1 if int(parts[1]) > 0 else 0))
+
+@capabilities(fs.read("data/"), fs.write("out/"))
+pipeline screen_climate_species(reads_uri: str) -> DataFrame[AdaptationCandidate]:
+    drought_box = dna"CCGAC"
+    warming = 3.2 ± 0.5 degC
+    rain = 180.0 ± 25.0 mm
+    attempt:
+        candidates = read"data/plant_accessions.parquet"
+          |> with(motifs = count_motif.(_.locus_seq, drought_box))
+          |> with(dosage = parse_genotype_dosage.(_.genotype))
+          |> with(resilience = score_resilience.(_.motifs, _.dosage, warming, rain))
+          |> filter(biosafety_gate(_.invasive_risk, _.has_toxin, _.read_depth, _.phred_qual))
+          |> sort(:resilience, rev=true)
+    learn err:
+        remember err
+        quarantine(err.bad_rows)
+        candidates = err.partial_result
+    candidates |> write"out/climate_candidates.parquet"
+    return candidates
+```
+
+A runnable Rust prototype of this pipeline lives in `crates/evo-pipeline` (`cargo run -p evo-pipeline --example plant_climate_adaptation`), with a standalone Evolve sketch in [`examples/plant_climate_pipeline.evo`](../examples/plant_climate_pipeline.evo).
+
+### Open questions
+- Should a `pipeline` fail closed automatically when its quarantined fraction exceeds a threshold (signaling a systemic sequencing outage rather than isolated bad samples)?
+- How should provenance digests compose across multi-institute federated germplasm datasets where raw sequences cannot leave the host lab?
 
 ---
 

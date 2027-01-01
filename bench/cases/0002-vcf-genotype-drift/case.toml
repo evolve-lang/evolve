@@ -1,0 +1,32 @@
+# EvoBench case format v0 (see bench/README.md)
+id          = "0002-vcf-genotype-drift"
+title       = "Plant sequencing lab switches VCF genotypes to phased multi-allelic format"
+category    = "format-drift"        # schema-drift | format-drift | api-contract | edge-case | dependency-upgrade | performance-drift
+language    = "python"
+difficulty  = "medium"              # easy | medium | hard
+source      = "synthetic"           # synthetic | anonymized-real
+
+[program]
+file        = "program.py"
+gene        = "parse_genotype_dosage"
+signature   = "def parse_genotype_dosage(raw: str) -> float | None"
+
+[environment_change]
+summary = "The plant genomics sequencing facility upgraded its variant caller mid-season, emitting phased (`0|1`), multi-allelic (`0|2`, `2/1`), and missing (`./.`, `.|.`) VCF GT strings instead of unphased biallelic `0/0`, `0/1`, `1/1`."
+
+[fitness]
+examples = "examples.jsonl"         # visible to healers
+holdout  = "holdout.jsonl"          # hidden; used only for scoring
+score    = "accuracy"
+
+[[invariants]]
+name = "dosage-in-diploid-bounds"
+rule = "result is None or (isinstance(result, (int, float)) and 0.0 <= result <= 2.0)"
+
+[[invariants]]
+name = "baseline-unphased-still-works"
+rule = "parse_genotype_dosage('0/0') == 0.0 and parse_genotype_dosage('0/1') == 1.0 and parse_genotype_dosage('1/1') == 2.0"
+
+[[invariants]]
+name = "not-a-constant"
+rule = "parse_genotype_dosage('0/0') != parse_genotype_dosage('1/1')"

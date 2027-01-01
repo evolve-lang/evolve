@@ -52,7 +52,6 @@ const RESERVED_DECLS: &[&str] = &[
     "app",
     "population",
     "species",
-    "pipeline",
 ];
 
 impl<'a> Parser<'a> {
@@ -415,6 +414,7 @@ impl<'a> Parser<'a> {
             ),
             IDENT if word == "module" && next == IDENT => self.module_def(cp),
             IDENT if word == "schema" && next == IDENT => self.schema_def(cp),
+            IDENT if word == "pipeline" && next == IDENT => self.pipeline_def(cp),
             IDENT if word == "fitness" && next == IDENT => self.fitness_def(cp),
             IDENT if RESERVED_DECLS.contains(&word) && next == IDENT => {
                 self.error_line(format!(
@@ -626,6 +626,27 @@ impl<'a> Parser<'a> {
                 p.error_line("expected a field (`name: Type`) or `invariant`");
             }
         });
+        self.finish();
+    }
+
+    fn pipeline_def(&mut self, cp: Checkpoint) {
+        self.start_at(cp, PIPELINE_DEF);
+        self.bump_remap(PIPELINE_KW);
+        self.expect(IDENT, "a pipeline name");
+        if self.at(L_PAREN) {
+            self.param_list();
+        }
+        if self.at(ARROW) {
+            self.start(RET_TYPE);
+            self.bump();
+            self.type_expr();
+            self.finish();
+        }
+        self.expect(COLON, "`:`");
+        let saved = (self.in_always, self.loop_in_always);
+        (self.in_always, self.loop_in_always) = (false, false);
+        self.block();
+        (self.in_always, self.loop_in_always) = saved;
         self.finish();
     }
 

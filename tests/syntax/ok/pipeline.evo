@@ -1,0 +1,32 @@
+# Pipeline declarations (RFC 0008): bare, decorated, parameterized, typed, and soft-keyword use.
+
+pipeline nightly:
+    attempt:
+        orders = normalize(read"s3://vendor/orders/today.csv")
+    learn err:
+        remember err
+        quarantine(err.bad_rows)
+        orders = err.partial_result
+    orders |> write"warehouse://orders"
+
+@capabilities(fs.read("data/"), fs.write("out/"))
+pipeline screen_climate_species(reads_uri: str, warming: float) -> DataFrame[AdaptationCandidate]:
+    drought_motif = dna"CCGAC"
+    delta_t = 3.2 ± 0.5 degC
+    rain = 180.0 ± 25.0 mm
+    attempt:
+        rows = read"data/accessions.parquet"
+          |> filter(_.read_depth >= 15)
+          |> with(motifs = count_motif.(_.seq, drought_motif))
+          |> with(score = score_resilience.(_.motifs, delta_t, rain))
+    learn ParseError as err:
+        remember err
+        quarantine(err.bad_rows)
+        rows = err.partial_result
+    rows |> write"out/candidates.parquet"
+    return rows
+
+# Soft keyword: `pipeline` still works as an ordinary variable, parameter, or attribute.
+pipeline = "plant-adaptation"
+run_job(pipeline)
+status = job.pipeline
